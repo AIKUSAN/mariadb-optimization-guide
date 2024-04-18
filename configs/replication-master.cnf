@@ -1,0 +1,51 @@
+# MariaDB Replication Master Configuration
+# This config is for the master server in a master-slave setup
+#
+# Copy to: /etc/mysql/mariadb.conf.d/99-custom.cnf
+# Also include settings from production-optimized.cnf
+
+[mysqld]
+# ===== Server ID (Must be unique across all servers) =====
+server-id = 1
+
+# ===== Binary Logging =====
+log_bin = /var/log/mysql/mysql-bin.log
+binlog_format = ROW  # ROW is safest for replication
+expire_logs_days = 7
+max_binlog_size = 100M
+
+# Sync settings (trade safety for performance)
+sync_binlog = 0  # Change to 1 for maximum safety
+innodb_flush_log_at_trx_commit = 2  # Change to 1 for maximum safety
+
+# Binary log filtering (optional)
+# binlog_do_db = production_db
+# binlog_ignore_db = test_db
+
+# ===== Replication Settings =====
+# Semi-synchronous replication for data safety
+# Install plugin: INSTALL PLUGIN rpl_semi_sync_master SONAME 'semisync_master.so';
+# rpl_semi_sync_master_enabled = 1
+# rpl_semi_sync_master_timeout = 1000  # 1 second
+
+# GTID-based replication (recommended for easier failover)
+gtid_domain_id = 1
+gtid_strict_mode = 1
+
+# ===== Performance =====
+# Allow more slave connections
+max_connections = 500
+
+# Binary log cache
+binlog_cache_size = 1M
+binlog_stmt_cache_size = 1M
+
+# ===== Monitoring =====
+# Track replication events
+log_slave_updates = 1
+
+# ===== Security =====
+# Create replication user:
+# CREATE USER 'replicator'@'%' IDENTIFIED BY 'secure_password';
+# GRANT REPLICATION SLAVE ON *.* TO 'replicator'@'%';
+# FLUSH PRIVILEGES;

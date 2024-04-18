@@ -1,0 +1,95 @@
+# MariaDB Production Configuration
+# Optimized for high-traffic applications (300+ concurrent users, 2M+ queries/day)
+#
+# Server specs: 16GB RAM, 8 CPU cores, SSD storage
+# Adjust innodb_buffer_pool_size based on your available RAM
+#
+# Copy to: /etc/mysql/mariadb.conf.d/99-custom.cnf
+# Then: systemctl restart mariadb
+
+[mysqld]
+# ===== Connection Settings =====
+max_connections = 500
+max_connect_errors = 1000000
+max_allowed_packet = 64M
+thread_cache_size = 50
+table_open_cache = 4000
+table_definition_cache = 2000
+
+# ===== InnoDB Settings (Most Important) =====
+# Buffer pool: Set to 70-80% of RAM for database-only servers
+# With 16GB RAM, using 12GB for buffer pool
+innodb_buffer_pool_size = 12G
+innodb_buffer_pool_instances = 8
+innodb_buffer_pool_dump_at_shutdown = 1
+innodb_buffer_pool_load_at_startup = 1
+
+# Log files
+innodb_log_file_size = 512M
+innodb_log_buffer_size = 16M
+innodb_flush_log_at_trx_commit = 2  # 0=fast but risky, 1=safe but slow, 2=balanced
+innodb_flush_method = O_DIRECT
+
+# File per table
+innodb_file_per_table = 1
+
+# I/O settings
+innodb_read_io_threads = 8
+innodb_write_io_threads = 8
+innodb_io_capacity = 2000
+innodb_io_capacity_max = 4000
+
+# ===== Query Cache (Disabled) =====
+# Query cache is deprecated and causes more problems than it solves
+# Use application-level caching (Redis) instead
+query_cache_type = 0
+query_cache_size = 0
+
+# ===== Temporary Tables =====
+tmp_table_size = 64M
+max_heap_table_size = 64M
+
+# ===== Logging =====
+# Slow query log
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/slow-query.log
+long_query_time = 2
+log_queries_not_using_indexes = 0  # Set to 1 during development only
+
+# Error log
+log_error = /var/log/mysql/error.log
+log_warnings = 2
+
+# ===== Binary Logging =====
+log_bin = /var/log/mysql/mysql-bin.log
+binlog_format = ROW
+expire_logs_days = 7
+max_binlog_size = 100M
+sync_binlog = 0  # Performance over durability
+
+# ===== Character Set =====
+character_set_server = utf8mb4
+collation_server = utf8mb4_unicode_ci
+
+# ===== Other Settings =====
+transaction_isolation = READ-COMMITTED
+wait_timeout = 600
+interactive_timeout = 600
+
+# Skip DNS lookups for connections
+skip_name_resolve = 1
+
+# Disable performance schema if not needed (saves ~400MB RAM)
+performance_schema = ON
+
+[mysqldump]
+quick
+quote_names
+max_allowed_packet = 64M
+
+[mysql]
+# Auto-complete in mysql CLI
+auto-rehash
+
+[isamchk]
+key_buffer_size = 16M
